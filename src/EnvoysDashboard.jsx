@@ -782,7 +782,7 @@ function FieldInput({ label, id, type = "text", required, value, onChange,
 
   if (type === "textarea") return wrap(
     <IonTextarea id={id} fill="outline" shape="round" value={value} onIonInput={event => onChange?.({ target: { value: event.detail.value ?? "" } })} placeholder={placeholder}
-      rows={3} disabled={disabled} aria-label={label} className="field-control" />
+      rows={3} required={required} disabled={disabled} aria-label={label} className="field-control" />
   );
 
   if (type === "multicheck") {
@@ -2631,7 +2631,7 @@ function FirstTimerForm({ onSuccess, editData, onCancel, publicMode = false }) {
       ...editData,
       areas_of_interest: parseAreas(editData.areas_of_interest),
       feedback_for_lead_pastor: parsedFeedback.leadPastor,
-      feedback_items: parsedFeedback.items,
+      feedback_items: parsedFeedback.items.length ? parsedFeedback.items : [{ focus_point: "", feedback: "" }],
     };
   });
   const [loading, setLoading] = useState(false);
@@ -2668,6 +2668,13 @@ function FirstTimerForm({ onSuccess, editData, onCancel, publicMode = false }) {
   const submit = async () => {
     if (!form.full_name.trim() || !form.phone.trim() || !form.gender) {
       setErr("Full name, phone and gender are required.");
+      return;
+    }
+    const feedbackItems = Array.isArray(form.feedback_items) ? form.feedback_items : [];
+    const hasCompleteFeedback = feedbackItems.some(item => item.focus_point?.trim() && item.feedback?.trim());
+    const hasIncompleteFeedback = feedbackItems.some(item => !item.focus_point?.trim() || !item.feedback?.trim());
+    if (!hasCompleteFeedback || hasIncompleteFeedback) {
+      setErr("Feedback is required. Choose a feedback focus point and enter your feedback for each item.");
       return;
     }
     if (!editData && !publicMode && dupes.length > 0 && !saveAnyway) {
@@ -2813,10 +2820,10 @@ function FirstTimerForm({ onSuccess, editData, onCancel, publicMode = false }) {
                       }))} aria-label={`Remove feedback ${index + 1}`}><X size={14} /> Remove</button>
                     )}
                   </div>
-                  <FieldInput label="Feedback Focus Point" id={`feedback-focus-${index}`} type="select"
+                  <FieldInput label="Feedback Focus Point" id={`feedback-focus-${index}`} type="select" required
                     value={item.focus_point} onChange={event => updateItem("focus_point", event.target.value)}
                     options={focusOptions} />
-                  <FieldInput label="Your Feedback" id={`feedback-text-${index}`} type="textarea"
+                  <FieldInput label="Your Feedback" id={`feedback-text-${index}`} type="textarea" required
                     value={item.feedback} onChange={event => updateItem("feedback", event.target.value)}
                     placeholder={feedbackPlaceholder(item.focus_point)} />
                 </div>
